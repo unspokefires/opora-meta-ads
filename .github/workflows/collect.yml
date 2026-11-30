@@ -2,7 +2,8 @@ name: Збір політичної реклами Meta
 
 on:
   schedule:
-    - cron: "0 4 * * *"   # щодня о 04:00 UTC (06:00 взимку, 07:00 влітку за Києвом)
+    - cron: "0 4 * * *"    # щоденний збір: о 04:00 UTC (06:00 взимку, 07:00 влітку за Києвом)
+    - cron: "0 20 * * *"   # нічне дозавантаження історії: о 20:00 UTC (період — у collect.py)
   workflow_dispatch:
     inputs:
       date_from:
@@ -62,6 +63,7 @@ jobs:
           DATE_FROM: ${{ inputs.date_from }}
           DATE_TO: ${{ inputs.date_to }}
           PAGE_CHANNEL: ${{ inputs.page_channel || 'auto' }}
+          AUTO_BACKFILL: ${{ github.event.schedule == '0 20 * * *' && '1' || '' }}
         run: python collect.py
 
       - name: Побудова сторінки дашборду
@@ -122,8 +124,9 @@ jobs:
       - name: Прибирання старого архіву з main
         if: always() && env.archive_saved == '1'
         run: |
-          if [ -d data ]; then
-            git rm -r -q data
+          if git ls-files --error-unmatch data >/dev/null 2>&1; then
+            # прибираємо стару папку лише з репозиторію; її вміст уже в гілці archive
+            git rm -r -q --cached data
             git commit -q -m "Архів перенесено в гілку archive"
             git push -q origin HEAD:main
           fi
