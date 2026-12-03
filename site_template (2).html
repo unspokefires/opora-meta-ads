@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Політична реклама в Meta: витрати в Україні · ОПОРА</title>
+<meta name="description" content="Моніторинг витрат на політичну рекламу у Facebook та Instagram в Україні за даними бібліотеки реклами Meta. Громадянська мережа ОПОРА.">
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #e3e6ea;
+  --accent: #0b5cad; --accent-soft: #e6f0fa; --bar: #0b5cad; --map-empty: #eef1f4;
+  --map-0: #dce9f6; --map-1: #08306b; --stroke: #ffffff; --sel: #e8590c;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --surface: #1a1e24; --text: #e8eaed; --muted: #9aa3ad; --line: #2c323a;
+    --accent: #6cb0f5; --accent-soft: #1d2e42; --bar: #5aa2ec; --map-empty: #252a31;
+    --map-0: #1f3550; --map-1: #9fd0ff; --stroke: #111418; --sel: #ff922b;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+header h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; }
+header p { margin: 0; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; padding: 16px; margin: 20px 0 16px; }
+.ctl label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+select, input[type=search], input[type=date], button { font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 10px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.search { position: relative; min-width: 260px; flex: 1 1 260px; }
+.search input { width: 100%; }
+.sugg { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 4px; list-style: none; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  max-height: 320px; overflow-y: auto; display: none; }
+.sugg li { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.sugg li:hover, .sugg li.act { background: var(--accent-soft); }
+.sugg small { color: var(--muted); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; min-height: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent);
+  border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; }
+.chip button { border: 0; background: transparent; color: inherit; padding: 0 6px; font-size: 16px; line-height: 1; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.kpi { padding: 16px; }
+.kpi .v { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.kpi .l { color: var(--muted); font-size: 13px; }
+.grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.panel { padding: 16px; }
+.panel h2 { font-size: 16px; margin: 0 0 4px; }
+.panel .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+#map svg { width: 100%; height: auto; display: block; }
+#map path { stroke: var(--stroke); stroke-width: 1; cursor: pointer; transition: opacity .15s; fill-rule: evenodd; }
+#map path:hover, #map path:focus { outline: none; stroke: var(--text); stroke-width: 1.5; }
+#map path.sel { stroke: var(--sel); stroke-width: 2.5; }
+#map.has-sel path:not(.sel) { opacity: .55; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.legend .ramp { flex: 0 0 160px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--map-0), var(--map-1)); }
+.tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 6px 10px; border-radius: 6px;
+  font-size: 13px; display: none; z-index: 10; max-width: 260px; }
+.rlist { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; }
+.rlist li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.rlist li:hover { background: var(--accent-soft); }
+.rlist li.sel { background: var(--accent-soft); outline: 2px solid var(--sel); }
+.rlist li.sep { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
+.rlist .n { font-size: 14px; }
+.rlist .val { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+.rlist .bar { grid-column: 1 / -1; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.rlist .bar i { display: block; height: 100%; background: var(--bar); }
+.wide { margin-top: 16px; }
+#chart svg { width: 100%; height: 220px; display: block; }
+#chart rect.b { fill: var(--bar); }
+#chart rect.b:hover { opacity: .8; }
+#chart text { fill: var(--muted); font-size: 11px; }
+#chart line { stroke: var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td a.pg { color: var(--text); text-decoration: none; border-bottom: 1px dotted var(--muted); cursor: pointer; }
+td a.ext { color: var(--accent); text-decoration: none; font-size: 13px; }
+.share { display: inline-block; width: 60px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.share i { display: block; height: 100%; background: var(--bar); }
+details.method { margin-top: 16px; padding: 16px; }
+details.method summary { cursor: pointer; font-weight: 600; }
+details.method p { margin: 10px 0 0; color: var(--text); }
+footer { margin-top: 24px; color: var(--muted); font-size: 13px; }
+footer a { color: var(--accent); }
+.loading { padding: 40px; text-align: center; color: var(--muted); }
+.note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.status { font-size: 13px; color: var(--muted); min-height: 18px; margin: -8px 0 12px; }
+.kpi .br { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.kpi .br div { display: flex; justify-content: space-between; gap: 12px; }
+.kpi .br b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.kpi.wide2 { grid-column: span 2; }
+@media (max-width: 640px) { .kpi.wide2 { grid-column: auto; } }
+#chart rect.r { fill: var(--bar); opacity: .28; }
+.legend-chart { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+.legend-chart i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; background: var(--bar); vertical-align: -1px; margin-right: 6px; }
+.legend-chart i.r { opacity: .28; }
+td small { color: var(--muted); }
+th small { font-weight: 400; }
+.tagline { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.approx { font-size: 13px; color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; margin: 0 0 16px; display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Політична реклама у Facebook та Instagram: витрати в Україні</h1>
+    <p>Моніторинг Громадянської мережі ОПОРА за даними бібліотеки реклами Meta · <span id="updated">завантаження…</span></p>
+  </header>
+
+  <section class="card controls" aria-label="Фільтри">
+    <div class="ctl">
+      <label>Період</label>
+      <div class="seg" id="presets">
+        <button data-p="3">3 місяці</button><button data-p="12">12 місяців</button><button data-p="year">З початку року</button><button data-p="all">Увесь період</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label for="dfrom">Від дня</label>
+      <input type="date" id="dfrom">
+    </div>
+    <div class="ctl">
+      <label for="dto">До дня</label>
+      <input type="date" id="dto">
+    </div>
+    <div class="ctl">
+      <label>Дисклеймер</label>
+      <div class="seg" id="disc">
+        <button data-d="all">Усі</button><button data-d="1">З дисклеймером</button><button data-d="0">Без дисклеймера</button>
+      </div>
+    </div>
+    <div class="ctl" id="cat-ctl" hidden>
+      <label for="cat">Категорія</label>
+      <select id="cat"></select>
+    </div>
+    <div class="ctl" id="force-ctl" hidden>
+      <label for="force">Політична сила</label>
+      <select id="force"></select>
+    </div>
+    <div class="ctl search">
+      <label for="q">Рекламодавець</label>
+      <input id="q" type="search" placeholder="Почніть вводити назву сторінки" autocomplete="off">
+      <ul class="sugg" id="sugg" role="listbox"></ul>
+    </div>
+    <div class="ctl"><button id="reset">Скинути фільтри</button></div>
+  </section>
+
+  <div class="chips" id="chips"></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="approx" id="approx"></div>
+
+  <section class="kpis">
+    <div class="card kpi wide2">
+      <div class="v" id="k-spend">—</div>
+      <div class="l" id="k-spend-l">витрати в Україні, грн: від гарантованого мінімуму до максимуму</div>
+      <div class="br">
+        <div><span>Оголошення з витратами від 100*</span><b id="k-big">—</b></div>
+        <div><span id="k-small-l">Дрібні оголошення (до 99*)</span><b id="k-small">—</b></div>
+      </div>
+    </div>
+    <div class="card kpi"><div class="v" id="k-ads">—</div><div class="l" id="k-ads-l">оголошень</div></div>
+    <div class="card kpi"><div class="v" id="k-pages">—</div><div class="l" id="k-pages-l">рекламодавців (сторінок)</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card panel">
+      <h2>Витрати за областями</h2>
+      <p class="sub">Колір — гарантований мінімум витрат в області (за часткою показів). Клацніть на область, щоб відфільтрувати решту сторінки.</p>
+      <div id="map"></div>
+      <div class="legend"><span>менше</span><span class="ramp"></span><span>більше</span><span id="legend-max"></span></div>
+    </section>
+    <section class="card panel">
+      <h2>Рейтинг областей</h2>
+      <p class="sub">Діапазон витрат, грн. Упорядковано за гарантованим мінімумом.</p>
+      <ul class="rlist" id="rlist"></ul>
+    </section>
+  </div>
+
+  <section class="card panel wide">
+    <h2 id="chart-title">Динаміка за місяцями</h2>
+    <p class="sub">Витрати віднесено до дня, коли оголошення почало показуватися. Останній період зазвичай неповний.</p>
+    <div id="chart"></div>
+    <div class="legend-chart"><span><i></i>гарантований мінімум</span><span><i class="r"></i>можливі витрати до максимуму</span></div>
+  </section>
+
+  <section class="card panel wide">
+    <h2 id="top-title">Найбільші рекламодавці</h2>
+    <p class="sub">Упорядковано за гарантованим мінімумом витрат. Клацніть на назву, щоб відфільтрувати сторінку за рекламодавцем. Посилання «Meta» відкриває його оголошення в бібліотеці реклами.</p>
+    <div style="overflow-x:auto"><table id="top"></table></div>
+  </section>
+
+  <details class="card method">
+    <summary>Методологія і застереження</summary>
+    <p id="m-period"></p>
+    <p><b>Реклама до листопада 2019 року.</b> Meta видаляє оголошення з бібліотеки через сім років. Коли ОПОРА почала збирати архів (листопад 2026 року), реклами, показаної до листопада 2019 року, в бібліотеці майже не лишилося: дані за січень–жовтень 2019 року дуже неповні, а виборчі кампанії 2019 року в архіві практично відсутні. Відтепер архів ОПОРИ зберігає оголошення незалежно від того, чи видалить їх Meta.</p>
+    <p><b>Джерело.</b> Дані щодня збираються з Ad Library API — офіційного інтерфейсу бібліотеки реклами Meta. До вибірки потрапляє реклама, яку Meta віднесла до категорії «соціальні питання, вибори або політика» і яка показувалася в Україні. API не гарантує повноти відповіді, тому дані додатково звіряються зі звітом Ad Library Report.</p>
+    <p><b>Витрати — діапазон, а не точна сума.</b> Meta не повідомляє точних витрат на окреме оголошення, лише діапазон (наприклад, 100–199 доларів). Тому для будь-якого набору оголошень ми показуємо діапазон: від суми нижніх меж (гарантований мінімум — справжні витрати не можуть бути меншими) до суми верхніх меж. Найбільшу невизначеність дають дрібні оголошення з найнижчого діапазону Meta — 0–99 у валюті оголошення (*здебільшого доларів), — тому вони показані окремо: їхня нижня межа дорівнює нулю. Мапа й рейтинги впорядковані за гарантованим мінімумом. Суми перераховано в гривні за офіційним курсом НБУ на дату початку показу оголошення.</p>
+    <p><b>Витрати в Україні.</b> Частина оголошень, зокрема іноземних рекламодавців, показувалася не лише в Україні, а Meta повідомляє витрати оголошення загалом. Ми враховуємо лише частку, що відповідає частці показів в Україні. Це наближення: частка показів не обов’язково дорівнює частці витрат. Покази в невідомому регіоні зараховано до України, оголошення без даних про регіони — повністю.</p>
+    <p><b>Регіони.</b> Регіональні витрати — оцінка: діапазон витрат оголошення, помножений на частку його показів в області. Тимчасово окуповані території показано як частину України.</p>
+    <p id="m-tags"></p>
+    <p><b>Точність фільтрів.</b> Дані доступні з точністю до дня, але для частини поєднань фільтрів (обрана область разом із довільними днями, або нерозмічений рекламодавець разом із довільними днями) деталізація зберігається лише помісячно. Тоді сторінка показує відповідні показники за повні місяці, що охоплюють обраний період, і окремо про це повідомляє.</p>
+    <p id="m-report"></p>
+    <p><b>Дисклеймер.</b> Під час воєнного стану дані рекламодавців у бібліотеці приховано. Позначка «з дисклеймером» означає, що рекламодавець указав себе як рекламодавця з України; реклама без дисклеймера включає як частину українських сторінок, так і іноземних рекламодавців, чия реклама досягла України.</p>
+    <p><b>Затримки.</b> Meta оновлює дані з запізненням до кількох днів, а витрати оголошень, які ще тривають, зростають. Цифри за останні місяці можуть змінюватися.</p>
+    <p id="m-stats"></p>
+  </details>
+
+  <footer>
+    <p>Громадянська мережа ОПОРА. Межі областей: Natural Earth (суспільне надбання). <span id="build"></span></p>
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const MAP = /*MAP_JSON*/null;
+const MONTHS_UK = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const MONTHS_FULL = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const fmtInt = new Intl.NumberFormat('uk-UA');
+const fmt1 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 });
+const fmtSig = new Intl.NumberFormat('uk-UA', { maximumSignificantDigits: 2 });
+const UNITS = [[1e9, ' млрд'], [1e6, ' млн'], [1e4, ' тис.']];
+function unitFor(v) { for (const [d, u] of UNITS) if (v >= d) return [d, u]; return [1, '']; }
+function inUnit(v, d) { const x = v / d; if (d === 1) return fmtInt.format(Math.round(x)); return x > 0 && x < 1 ? fmtSig.format(x) : fmt1.format(x); }
+function money(v) { const [d, u] = unitFor(v); return inUnit(v, d) + u; }
+function range(lo, hi) {
+  if (Math.round(hi) <= Math.round(lo)) return money(lo);
+  const [d, u] = unitFor(hi);
+  return inUnit(lo, d) + '–' + inUnit(hi, d) + u;
+}
+function mLabel(m) { return MONTHS_UK[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
+function el(tag, attrs = {}, text) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function cols(o, keys) { const r = {}; keys.forEach(k => r[k] = Float64Array.from(o[k])); r.len = o[keys[0]].length; return r; }
+const VK = ['L', 'H', 'S', 'n', 'k'];
+
+let D, NM, NP, G, DAY0;
+const store = { A: null, RB: null, TM: null, R: {}, P: {}, DA: {}, DR: {}, TD: {} };
+const S = { from: 0, to: 0, disc: 'all', page: null, region: null, cat: null, force: null, preset: 'all', mode: 'm' };
+
+// ---------- дати: день — це кількість днів від першого дня періоду дашборду
+function dateOf(t) { return new Date(DAY0 + t * 864e5); }
+function iso(d) { return d.toISOString().slice(0, 10); }
+function tOf(s) { return Math.round((Date.parse(s + 'T00:00:00Z') - DAY0) / 864e5); }
+function mkey(t) { return iso(dateOf(t)).slice(0, 7); }
+function dLabel(t, year) { const s = iso(dateOf(t)); return s.slice(8, 10) + '.' + s.slice(5, 7) + (year ? '.' + s.slice(0, 4) : ''); }
+function monthRange() {
+  const a = mkey(S.from), b = mkey(S.to);
+  let lo = D.months.findIndex(m => m >= a); if (lo < 0) lo = NM;
+  let hi = -1; for (let i = NM - 1; i >= 0; i--) if (D.months[i] <= b) { hi = i; break; }
+  return [lo, hi];
+}
+function isMonthAligned() {
+  return dateOf(S.from).getUTCDate() === 1 && (S.to >= D.last_t || dateOf(S.to + 1).getUTCDate() === 1);
+}
+function yearsInRange() { const a = dateOf(S.from).getUTCFullYear(), b = dateOf(S.to).getUTCFullYear(); return D.years.filter(y => y >= a && y <= b); }
+
+// ---------- розмітка рекламодавців
+const isTagged = p => D.tags.c[p] >= 0 || D.tags.f[p] >= 0 || D.tags.a[p] >= 0;
+const tagActive = () => S.cat !== null || S.force !== null;
+const tagOK = p => (S.cat === null || D.tags.c[p] === S.cat) && (S.force === null || D.tags.f[p] === S.force);
+const pageOK = p => (S.page === null || p === S.page) && tagOK(p);
+
+fetch('data/meta.json').then(r => r.json()).then(init).catch(() => {
+  document.getElementById('updated').textContent = 'не вдалося завантажити дані';
+});
+
+function init(data) {
+  D = data; DAY0 = Date.parse(D.day0 + 'T00:00:00Z');
+  store.A = cols(D.a, ['m', 'p', 'd', ...VK]); store.RB = cols(D.rb, ['m', 'd', 'g', ...VK]);
+  G = D.regions; NM = D.months.length; NP = D.pages.length;
+  document.getElementById('updated').textContent = 'дані оновлено ' + D.updated;
+  document.getElementById('build').textContent = 'Сторінку згенеровано ' + D.built + '.';
+  const fm = D.from_month;
+  let period = `Період. Сторінка охоплює рекламу, що почала показуватися з ${MONTHS_FULL[+fm.slice(5, 7) - 1]} ${fm.slice(0, 4)} року: з цього місяця архів ОПОРИ повний.`;
+  const pm = Object.entries(D.partial_months || {});
+  if (pm.length) period += ' Виняток: ' + pm.map(([m, days]) => `за ${mLabel(m)} Meta не віддала частину оголошень за ${days.length} дн. (${days.join(', ')})`).join('; ') + '.';
+  document.getElementById('m-period').textContent = period;
+  document.getElementById('m-tags').textContent = D.stats.tagged_pages
+    ? `Категорії й політична сила. Рекламодавців розмічає ОПОРА вручну; на сторінці показано лише перевірені позначки (${fmtInt.format(D.stats.tagged_pages)} рекламодавців). Фільтри за категорією й політичною силою охоплюють лише розмічених рекламодавців, тож суми за ними не дорівнюють усім витратам.`
+    : 'Категорії й політична сила. Розмітка рекламодавців ще триває: фільтри з’являться, щойно буде перевірено перші позначки.';
+  if (D.rep) document.getElementById('m-report').textContent =
+    `Звіт Meta. Колонка «Звіт Meta» в таблиці рекламодавців — точна сума витрат рекламодавця в доларах за весь час за звітом Ad Library Report станом на ${D.rep.date}. Вона не залежить від обраних фільтрів і подана для звірки. Суми до 100 доларів Meta у звіті не розкриває («≤ $100»).`;
+  const st = D.stats;
+  document.getElementById('m-stats').textContent =
+    `На сторінці ${fmtInt.format(st.ads)} оголошень від ${fmtInt.format(st.pages)} сторінок, з них дрібних: ${fmtInt.format(st.small)}. ` +
+    `Без даних про регіони: ${fmtInt.format(st.no_regions)}; без курсу НБУ (валюта, якої НБУ не котирує): ${fmtInt.format(st.no_rate)}; ` +
+    `з найвищого діапазону без верхньої межі (для них верхня межа прийнята рівною нижній): ${fmtInt.format(st.open)}; ` +
+    `завеликих для Meta, збережених без текстів або регіонів: ${fmtInt.format(st.partial_fields)}.`;
+  D.pageLo = new Float64Array(NP); D.pageHi = new Float64Array(NP);
+  const A = store.A;
+  for (let i = 0; i < A.len; i++) { D.pageLo[A.p[i]] += A.L[i]; D.pageHi[A.p[i]] += A.H[i] + A.S[i]; }
+
+  const df = document.getElementById('dfrom'), dt = document.getElementById('dto');
+  for (const x of [df, dt]) { x.min = iso(dateOf(0)); x.max = iso(dateOf(D.last_t)); }
+  const clamp = t => Math.max(0, Math.min(D.last_t, t));
+  df.onchange = () => { if (!df.value) return; S.from = clamp(tOf(df.value)); if (S.from > S.to) S.to = S.from; S.preset = null; render(); };
+  dt.onchange = () => { if (!dt.value) return; S.to = clamp(tOf(dt.value)); if (S.to < S.from) S.from = S.to; S.preset = null; render(); };
+  setupTagSelect('cat', D.cats, v => S.cat = v);
+  setupTagSelect('force', D.forces, v => S.force = v);
+  document.querySelectorAll('#presets button').forEach(b => b.onclick = () => setPreset(b.dataset.p));
+  document.querySelectorAll('#disc button').forEach(b => b.onclick = () => { S.disc = b.dataset.d; render(); });
+  document.getElementById('reset').onclick = () => { S.page = S.region = S.cat = S.force = null; S.disc = 'all'; setPreset('all'); };
+  buildMap(); setupSearch();
+  setPreset('all');
+}
+
+function setupTagSelect(id, list, set) {
+  if (!list.length) return;
+  document.getElementById(id + '-ctl').hidden = false;
+  const sel = document.getElementById(id);
+  sel.append(el('option', { value: '' }, 'Усі'));
+  list.forEach((x, i) => sel.append(el('option', { value: i }, x)));
+  sel.onchange = () => { set(sel.value === '' ? null : +sel.value); render(); };
+}
+
+function setPreset(p) {
+  S.to = D.last_t;
+  if (p === 'all') S.from = 0;
+  else if (p === 'year') S.from = Math.max(0, tOf(D.months[NM - 1].slice(0, 4) + '-01-01'));
+  else S.from = Math.max(0, tOf(D.months[Math.max(0, NM - +p)] + '-01'));
+  S.preset = p; render();
+}
+
+// ---------- джерела даних
+const FILES = {
+  R: k => [`data/r/${k}.json`, ['m', 'p', 'd']], P: k => [`data/p/${k}.json`, ['m', 'p', 'd', 'g']],
+  TM: () => ['data/tm.json', ['m', 'p', 'd', 'g']], DA: y => [`data/d/${y}.json`, ['t', 'p', 'd']],
+  DR: y => [`data/dr/${y}.json`, ['t', 'd', 'g']], TD: y => [`data/td/${y}.json`, ['t', 'p', 'd', 'g']],
+};
+async function load(kind, key) {
+  if (kind === 'TM') { if (!store.TM) { const [u, k] = FILES.TM(); store.TM = cols(await (await fetch(u)).json(), [...k, ...VK]); } return store.TM; }
+  if (!store[kind][key]) { const [u, k] = FILES[kind](key); store[kind][key] = cols(await (await fetch(u)).json(), [...k, ...VK]); }
+  return store[kind][key];
+}
+async function source(spec) {
+  const k = spec.kind;
+  if (k === 'A') return { stores: [store.A], time: 'm', p: true, g: false };
+  if (k === 'RB') return { stores: [store.RB], time: 'm', p: false, g: true };
+  if (k === 'R') return { stores: [await load('R', G[S.region][0])], time: 'm', p: true, g: false };
+  if (k === 'P') return { stores: [await load('P', S.page % D.shards)], time: 'm', p: true, g: true };
+  if (k === 'TM') return { stores: [await load('TM')], time: 'm', p: true, g: true };
+  const stores = [];
+  for (const y of yearsInRange()) stores.push(await load(k, y));
+  return { stores, time: 't', p: k !== 'DR', g: k !== 'DA' };
+}
+
+// Яке джерело дає кожну частину сторінки за поточних фільтрів (approx — лише помісячно).
+function plan() {
+  const day = S.mode === 'd', pf = S.page !== null || tagActive();
+  const tagScope = tagActive() || (S.page !== null && isTagged(S.page));
+  const pl = {};
+  if (S.region === null) pl.main = { kind: day ? 'DA' : 'A' };
+  else if (!day) pl.main = { kind: 'R' };
+  else if (tagScope) pl.main = { kind: 'TD' };
+  else if (!pf) { pl.main = { kind: 'DR' }; pl.top = { kind: 'R', approx: true }; }
+  else pl.main = { kind: 'P', approx: true };
+  if (!pf) pl.map = { kind: day ? 'DR' : 'RB' };
+  else if (!day) pl.map = { kind: S.page !== null ? 'P' : 'TM' };
+  else if (tagScope) pl.map = { kind: 'TD' };
+  else pl.map = { kind: 'P', approx: true };
+  return pl;
+}
+
+function scan(src, g, fn) {
+  const byDay = src.time === 't';
+  const [lo, hi] = byDay ? [S.from, S.to] : monthRange();
+  const disc = S.disc === 'all' ? -1 : +S.disc;
+  for (const C of src.stores) {
+    const T = byDay ? C.t : C.m;
+    for (let i = 0; i < C.len; i++) {
+      const x = T[i];
+      if (x < lo || x > hi) continue;
+      if (disc >= 0 && C.d[i] !== disc) continue;
+      if (src.p && !pageOK(C.p[i])) continue;
+      if (g !== null && C.g[i] !== g) continue;
+      fn(C, i, x);
+    }
+  }
+}
+
+// Групування графіка: місяці; або дні, тижні, місяці — залежно від довжини обраного періоду.
+function bucketer(src) {
+  if (src.time === 'm') {
+    const [lo, hi] = monthRange(), list = [];
+    for (let m = lo; m <= hi; m++) list.push(m);
+    return { list, idx: m => m - lo, label: m => mLabel(D.months[m]), tip: m => mLabel(D.months[m]), title: 'Динаміка за місяцями' };
+  }
+  const span = S.to - S.from + 1;
+  const kind = span <= 92 ? 'day' : span <= 731 ? 'week' : 'month';
+  const startOf = t => {
+    if (kind === 'day') return t;
+    const d = dateOf(t);
+    if (kind === 'week') return t - (d.getUTCDay() + 6) % 7;
+    return tOf(iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1))));
+  };
+  const list = [], pos = new Int32Array(span);
+  for (let t = S.from; t <= S.to; t++) { const s = startOf(t); if (!list.length || list[list.length - 1] !== s) list.push(s); pos[t - S.from] = list.length - 1; }
+  const label = kind === 'month' ? s => mLabel(mkey(Math.max(s, 0))) : s => dLabel(Math.max(s, S.from));
+  const tip = kind === 'day' ? s => dLabel(s, true) : kind === 'week' ? s => 'тиждень з ' + dLabel(Math.max(s, S.from), true) : s => mLabel(mkey(Math.max(s, 0)));
+  return { list, idx: t => pos[t - S.from], label, tip, title: { day: 'Динаміка за днями', week: 'Динаміка за тижнями', month: 'Динаміка за місяцями' }[kind] };
+}
+
+function acc(n) { return { L: new Float64Array(n), H: new Float64Array(n), S: new Float64Array(n), n: new Float64Array(n), k: new Float64Array(n) }; }
+function put(T, j, C, i) { T.L[j] += C.L[i]; T.H[j] += C.H[i]; T.S[j] += C.S[i]; T.n[j] += C.n[i]; T.k[j] += C.k[i]; }
+const hiOf = (T, j) => T.H[j] + T.S[j];
+
+async function compute() {
+  const pl = plan();
+  const main = await source(pl.main), top = pl.top ? await source(pl.top) : main, mapS = await source(pl.map);
+  const T = acc(1), P = acc(NP), R = acc(G.length), bk = bucketer(main), B = acc(bk.list.length);
+  const g = S.region !== null && main.g ? S.region : null;
+  scan(main, g, (C, i, x) => { put(T, 0, C, i); put(B, bk.idx(x), C, i); if (top === main) put(P, C.p[i], C, i); });
+  if (top !== main) scan(top, null, (C, i) => put(P, C.p[i], C, i));
+  scan(mapS, null, (C, i) => put(R, C.g[i], C, i));
+  let pages = 0; for (let p = 0; p < NP; p++) if (P.n[p] > 0) pages++;
+  const approx = [];
+  if (pl.main.approx) approx.push('показники й графік');
+  if (pl.top && pl.top.approx || pl.main.approx) approx.push('рейтинг рекламодавців');
+  if (pl.map.approx) approx.push('мапа й рейтинг областей');
+  return { T, P, R, B, bk, pages, pagesApprox: !main.p, approx };
+}
+
+let renderSeq = 0;
+async function render() {
+  const seq = ++renderSeq;
+  S.mode = isMonthAligned() ? 'm' : 'd';
+  document.getElementById('dfrom').value = iso(dateOf(S.from));
+  document.getElementById('dto').value = iso(dateOf(S.to));
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.p === S.preset));
+  document.querySelectorAll('#disc button').forEach(b => b.classList.toggle('on', b.dataset.d === S.disc));
+  document.getElementById('cat').value = S.cat === null ? '' : S.cat;
+  document.getElementById('force').value = S.force === null ? '' : S.force;
+  renderChips();
+  const st = document.getElementById('status');
+  st.textContent = 'Завантажуємо дані…';
+  let r;
+  try { r = await compute(); } catch (e) { st.textContent = 'Не вдалося завантажити дані. Спробуйте оновити сторінку.'; return; }
+  if (seq !== renderSeq) return;
+  st.textContent = '';
+  const ap = document.getElementById('approx');
+  if (r.approx.length) {
+    const [lo, hi] = monthRange();
+    ap.textContent = `Для цього поєднання фільтрів частина даних доступна лише помісячно (${r.approx.join('; ')}): тут показано повні місяці ${mLabel(D.months[lo])} – ${mLabel(D.months[hi])}, що охоплюють обрані дні.`;
+    ap.style.display = 'block';
+  } else ap.style.display = 'none';
+  renderKpis(r); paintMap(r); renderRegions(r); renderChart(r); renderTop(r);
+}
+
+function renderChips() {
+  const c = document.getElementById('chips'); c.replaceChildren();
+  const add = (label, clear) => { const ch = el('span', { class: 'chip' }, label); const x = el('button', { 'aria-label': 'Прибрати фільтр' }, '×'); x.onclick = clear; ch.append(x); c.append(ch); };
+  if (S.region !== null) add('Регіон: ' + G[S.region][1], () => { S.region = null; render(); });
+  if (S.page !== null) add('Рекламодавець: ' + D.pages[S.page][1], () => { S.page = null; render(); });
+  if (S.cat !== null) add('Категорія: ' + D.cats[S.cat], () => { S.cat = null; render(); });
+  if (S.force !== null) add('Політична сила: ' + D.forces[S.force], () => { S.force = null; render(); });
+}
+
+function renderKpis(r) {
+  const T = r.T;
+  document.getElementById('k-spend').textContent = range(T.L[0], hiOf(T, 0)) + ' грн';
+  document.getElementById('k-big').textContent = range(T.L[0], T.H[0]) + ' грн';
+  document.getElementById('k-small-l').textContent = `Дрібні оголошення (до 99*), ${fmtInt.format(T.k[0])} шт.`;
+  document.getElementById('k-small').textContent = range(0, T.S[0]) + ' грн';
+  document.getElementById('k-ads').textContent = fmtInt.format(T.n[0]);
+  document.getElementById('k-pages').textContent = fmtInt.format(r.pages);
+  document.getElementById('k-pages-l').textContent = 'рекламодавців (сторінок)' + (r.pagesApprox ? ', помісячно' : '');
+  document.getElementById('k-spend-l').textContent = (S.region === null ? 'витрати в Україні' : 'витрати в регіоні') + ', грн: від гарантованого мінімуму до максимуму';
+}
+
+const ISO_INDEX = {};
+function buildMap() {
+  G.forEach((g, i) => ISO_INDEX[g[0]] = i);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${MAP.width} ${MAP.height}`);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Мапа витрат за областями України');
+  const tip = document.getElementById('tip');
+  MAP.regions.forEach(reg => {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', reg.d); p.setAttribute('tabindex', '0'); p.setAttribute('role', 'button');
+    p.setAttribute('aria-label', reg.name); p.dataset.iso = reg.iso;
+    const toggle = () => { const gi = ISO_INDEX[reg.iso]; S.region = S.region === gi ? null : gi; render(); };
+    p.onclick = toggle;
+    p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+    p.onmousemove = e => { tip.style.display = 'block'; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; tip.textContent = p.dataset.tip || reg.name; };
+    p.onmouseleave = () => { tip.style.display = 'none'; };
+    svg.append(p);
+  });
+  document.getElementById('map').append(svg);
+}
+
+function mix(a, b, t) {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function paintMap(r) {
+  const cs = getComputedStyle(document.documentElement);
+  const c0 = cs.getPropertyValue('--map-0').trim(), c1 = cs.getPropertyValue('--map-1').trim(), ce = cs.getPropertyValue('--map-empty').trim();
+  let max = 0;
+  MAP.regions.forEach(reg => { max = Math.max(max, r.R.L[ISO_INDEX[reg.iso]]); });
+  document.getElementById('map').classList.toggle('has-sel', S.region !== null && G[S.region][0].startsWith('UA-'));
+  document.querySelectorAll('#map path').forEach(p => {
+    const gi = ISO_INDEX[p.dataset.iso], v = r.R.L[gi];
+    p.style.fill = v > 0 && max > 0 ? mix(c0, c1, Math.sqrt(v / max)) : (hiOf(r.R, gi) > 0 ? c0 : ce);
+    p.classList.toggle('sel', S.region === gi);
+    p.dataset.tip = `${G[gi][1]}: ${range(v, hiOf(r.R, gi))} грн`;
+  });
+  document.getElementById('legend-max').textContent = max > 0 ? 'найбільший мінімум: ' + money(max) + ' грн' : '';
+}
+
+function renderRegions(r) {
+  const ul = document.getElementById('rlist'); ul.replaceChildren();
+  const R = r.R, idx = G.map((g, i) => i);
+  const byMin = (a, b) => (R.L[b] - R.L[a]) || (hiOf(R, b) - hiOf(R, a));
+  const ua = idx.filter(i => G[i][0].startsWith('UA-')).sort(byMin);
+  const extra = idx.filter(i => !G[i][0].startsWith('UA-'));
+  const max = Math.max(...ua.map(i => hiOf(R, i)), 1e-9);
+  [...ua, ...extra].forEach((i, k) => {
+    const li = el('li'); if (k === ua.length) li.classList.add('sep'); if (S.region === i) li.classList.add('sel');
+    li.append(el('span', { class: 'n' }, G[i][1]));
+    li.append(el('span', { class: 'val' }, range(R.L[i], hiOf(R, i)) + ' грн'));
+    const bar = el('span', { class: 'bar' }), fill = el('i'); fill.style.width = (100 * Math.min(1, R.L[i] / max)) + '%'; bar.append(fill); li.append(bar);
+    li.onclick = () => { S.region = S.region === i ? null : i; render(); };
+    ul.append(li);
+  });
+}
+
+function renderChart(r) {
+  const box = document.getElementById('chart'); box.replaceChildren();
+  document.getElementById('chart-title').textContent = r.bk.title;
+  const ns = 'http://www.w3.org/2000/svg', W = 1000, H = 220, L = 76, B = 24, T = 10;
+  const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none');
+  const list = r.bk.list, n = list.length;
+  let max = 1; for (let j = 0; j < n; j++) max = Math.max(max, hiOf(r.B, j));
+  const bw = (W - L) / Math.max(n, 1);
+  for (let k = 0; k <= 4; k++) {
+    const y = T + (H - T - B) * (1 - k / 4);
+    const ln = document.createElementNS(ns, 'line'); ln.setAttribute('x1', L); ln.setAttribute('x2', W); ln.setAttribute('y1', y); ln.setAttribute('y2', y); svg.append(ln);
+    const tx = document.createElementNS(ns, 'text'); tx.setAttribute('x', L - 6); tx.setAttribute('y', y + 4); tx.setAttribute('text-anchor', 'end'); tx.textContent = money(max * k / 4); svg.append(tx);
+  }
+  const every = Math.ceil(n / 12);
+  const rect = (cls, x, w, y0, y1, title) => {
+    const rc = document.createElementNS(ns, 'rect'); rc.setAttribute('class', cls);
+    rc.setAttribute('x', x); rc.setAttribute('width', w); rc.setAttribute('y', y1); rc.setAttribute('height', Math.max(0, y0 - y1));
+    const t = document.createElementNS(ns, 'title'); t.textContent = title; rc.append(t); svg.append(rc);
+  };
+  const yOf = v => H - B - (H - T - B) * v / max;
+  list.forEach((s, j) => {
+    const lo = r.B.L[j], hi = hiOf(r.B, j), x = L + j * bw + bw * 0.12, w = Math.max(1, bw * 0.76);
+    const title = `${r.bk.tip(s)}: ${range(lo, hi)} грн`;
+    rect('r', x, w, yOf(lo), yOf(hi), title);
+    rect('b', x, w, yOf(0), yOf(lo), title);
+    if (j % every === 0) { const tx = document.createElementNS(ns, 'text'); tx.setAttribute('x', L + j * bw + bw / 2); tx.setAttribute('y', H - 6); tx.setAttribute('text-anchor', 'middle'); tx.textContent = r.bk.label(s); svg.append(tx); }
+  });
+  box.append(svg);
+}
+
+function tagText(p) {
+  const parts = [];
+  if (D.tags.c[p] >= 0) parts.push(D.cats[D.tags.c[p]]);
+  if (D.tags.f[p] >= 0) parts.push(D.forces[D.tags.f[p]]);
+  if (D.tags.a[p] >= 0 && D.actors[D.tags.a[p]] !== D.pages[p][1]) parts.push(D.actors[D.tags.a[p]]);
+  return parts.join(' · ');
+}
+
+function renderTop(r) {
+  const t = document.getElementById('top'); t.replaceChildren();
+  const P = r.P, rep = D.rep;
+  const head = el('tr');
+  head.append(el('th', {}, '#'), el('th', {}, 'Рекламодавець (сторінка)'), el('th', { class: 'num' }, 'Витрати в Україні, грн'), el('th', { class: 'num' }, 'Оголошень'));
+  if (rep) { const th = el('th', { class: 'num' }, 'Звіт Meta, $ '); th.append(el('small', {}, `(весь час, на ${rep.date})`)); head.append(th); }
+  head.append(el('th', {}, ''));
+  t.append(head);
+  const idx = []; for (let p = 0; p < NP; p++) if (P.n[p] > 0) idx.push(p);
+  idx.sort((a, b) => (P.L[b] - P.L[a]) || (hiOf(P, b) - hiOf(P, a)));
+  const top = idx.slice(0, 30);
+  document.getElementById('top-title').textContent = S.region === null ? 'Найбільші рекламодавці' : 'Найбільші рекламодавці в регіоні: ' + G[S.region][1];
+  top.forEach((p, k) => {
+    const tr = el('tr');
+    tr.append(el('td', {}, k + 1));
+    const td = el('td'); const a = el('a', { class: 'pg', role: 'button', tabindex: '0' }, D.pages[p][1]);
+    a.onclick = () => { S.page = S.page === p ? null : p; render(); };
+    td.append(a);
+    const tg = tagText(p); if (tg) td.append(el('span', { class: 'tagline' }, tg));
+    tr.append(td);
+    tr.append(el('td', { class: 'num' }, range(P.L[p], hiOf(P, p))));
+    const n = el('td', { class: 'num' }, fmtInt.format(P.n[p]));
+    if (P.k[p] > 0) { n.append(el('br')); n.append(el('small', {}, `з них дрібних ${fmtInt.format(P.k[p])}`)); }
+    tr.append(n);
+    if (rep) { const e = rep.e[p], s = rep.s[p]; tr.append(el('td', { class: 'num' }, e > 0 ? '$' + fmtInt.format(e) : (s > 0 ? '≤ $100' : '—'))); }
+    const lk = el('td');
+    if (D.pages[p][0] && D.pages[p][0] !== '0') lk.append(el('a', { class: 'ext', target: '_blank', rel: 'noopener', href: `https://www.facebook.com/ads/library/?active_status=all&ad_type=political_and_issue_ads&country=UA&view_all_page_id=${encodeURIComponent(D.pages[p][0])}` }, 'Meta ↗'));
+    tr.append(lk);
+    t.append(tr);
+  });
+  if (!top.length) { const tr = el('tr'); tr.append(el('td', { colspan: 6 }, 'За обраними фільтрами даних немає.')); t.append(tr); }
+}
+
+function setupSearch() {
+  const q = document.getElementById('q'), ul = document.getElementById('sugg');
+  let items = [], act = -1;
+  const lower = D.pages.map(p => p[1].toLowerCase());
+  const close = () => { ul.style.display = 'none'; act = -1; };
+  const choose = p => { S.page = p; q.value = ''; close(); render(); };
+  q.oninput = () => {
+    const s = q.value.trim().toLowerCase(); ul.replaceChildren(); act = -1;
+    if (s.length < 2) return close();
+    items = [];
+    for (let p = 0; p < NP && items.length < 12; p++) if (lower[p].includes(s)) items.push(p);
+    items.forEach(p => { const li = el('li', { role: 'option' }); li.append(el('span', {}, D.pages[p][1]), el('small', {}, range(D.pageLo[p], D.pageHi[p]) + ' грн')); li.onmousedown = e => { e.preventDefault(); choose(p); }; ul.append(li); });
+    ul.style.display = items.length ? 'block' : 'none';
+  };
+  q.onkeydown = e => {
+    const lis = ul.querySelectorAll('li');
+    if (e.key === 'ArrowDown') { act = Math.min(lis.length - 1, act + 1); }
+    else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); }
+    else if (e.key === 'Enter' && act >= 0) { choose(items[act]); return; }
+    else if (e.key === 'Escape') { close(); return; } else return;
+    e.preventDefault(); lis.forEach((li, i) => li.classList.toggle('act', i === act));
+  };
+  q.onblur = () => setTimeout(close, 100);
+}
+</script>
+</body>
+</html>
